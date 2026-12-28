@@ -123,7 +123,7 @@ This SOP does not authorize production customer-data processing. The repository 
 
 ## 5. Application Startup Procedure
 
-There is no standalone application process to start. The supported repository workflow is notebook execution and an in-process FastAPI test client.
+Choose either the notebook workflow or the standalone FastAPI process below.
 
 ### Pre-checks
 
@@ -133,6 +133,34 @@ There is no standalone application process to start. The supported repository wo
 4. Review the current Groq quota and understand that running the workflow can consume tokens and incur cost.
 
 ### Procedure
+
+#### FastAPI process
+
+1. Activate the virtual environment and confirm dependencies are installed.
+2. Confirm `.env` contains `GROQ_API_KEY` for ticket classification. `/healthz` does not require a model call.
+3. Start the module-level app:
+
+   ```powershell
+   python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+   ```
+
+4. In a separate terminal, check the service:
+
+   ```powershell
+   Invoke-RestMethod -Uri "http://127.0.0.1:8000/healthz"
+   ```
+
+   Expected result: `{"status":"ok"}`.
+
+5. Submit a synthetic ticket:
+
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/tickets" -ContentType "application/json" -Body '{"ticket_id":"demo","text":"Where is my order KRT-938487?"}'
+   ```
+
+6. Stop the server with `Ctrl+C`. Do not expose the listener beyond the intended local environment.
+
+#### Notebook workflow
 
 1. Open `TicketSense_Capstone.ipynb` and execute cells from top to bottom. Do not skip setup dependencies.
 2. Execute setup cells 0.1 through 0.7 (notebook cells 3-13): package imports, client configuration, cache and usage helpers, mock policy/backend, and dataset load/splits.
@@ -420,7 +448,7 @@ The following describes the implemented demonstration path, not a production run
 ## 16. Known Limitations and Escalation Guidelines
 
 1. The backend is a deterministic synthetic order dataset in process memory; no real order/refund operation occurs.
-2. The API is an in-notebook app factory demonstrated by `TestClient`; there is no server entry point or deployment configuration.
+2. The standalone API is a local Uvicorn entry point backed by generated mock order records. It is not a Kartly integration or deployed service.
 3. The human handoff tool returns a mock object; there is no integrated queue or notification.
 4. There is no API authentication, authorization, rate limit, persistent storage, external log sink, monitoring, or alerting.
 5. Classification and factual verification are heuristic and tested on small constructed sets.

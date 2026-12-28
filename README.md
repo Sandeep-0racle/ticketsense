@@ -2,7 +2,7 @@
 
 TicketSense is a notebook-based customer-support ticket classification and resolution prototype for Kartly, a fictional Indian e-commerce business. It classifies customer messages, resolves selected order requests against a seeded in-memory mock database, checks generated replies against observed data, and demonstrates a FastAPI interface with in-notebook tests.
 
-> **Scope note:** This repository contains a Jupyter notebook, a notebook-building script, a dependency list, and environment templates. It does not contain a standalone application package, persistent business backend, deployed API, or separate test suite. Treat this as a portfolio and engineering demonstration, not a production-ready customer-support service.
+> **Scope note:** This repository contains a Jupyter notebook, a notebook-building script, a dependency list, environment templates, and a runnable local FastAPI module (`main.py`). It does not contain a persistent business backend, a real deployed service, or separate pytest suite. The local API uses seeded mock order data and is not production-ready.
 
 ## Project Overview
 
@@ -119,6 +119,7 @@ flowchart TD
 ```text
 .
 |-- TicketSense_Capstone.ipynb   # Implementation, demonstrations, saved outputs, and assert-based tests
+|-- main.py                      # Runnable FastAPI app for the /healthz and /tickets endpoints
 |-- build_notebook.py            # Fills cells in an external reference notebook; not a runtime entry point
 |-- requirements.txt             # Python package requirements
 |-- .env.example                 # Groq key name and optional endpoint/cache settings
@@ -191,7 +192,21 @@ These are minimum versions, not a lockfile; future installs may resolve newer re
 
 ## Running the Project
 
-There is no Python module or command-line entry point that starts TicketSense. To run the demonstrated workflow:
+### Run the FastAPI service
+
+From the activated Windows PowerShell environment:
+
+```powershell
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/docs` for the generated API documentation or `http://127.0.0.1:8000/healthz` for the health check. `main.py` uses Groq only for classification requests; `/healthz` works without a Groq key.
+
+Stop the server with `Ctrl+C`.
+
+### Run the notebook workflow
+
+To run the full notebook demonstration:
 
 1. Open `TicketSense_Capstone.ipynb` in the selected Jupyter environment.
 2. Configure `GROQ_API_KEY` before execution.
@@ -275,7 +290,7 @@ This is a narrow, regex- and rule-based verification layer over synthetic data. 
 
 ## FastAPI Integration
 
-The notebook defines `make_app(call=llm) -> FastAPI` and uses `TestClient` in-process. There is no module-level `app` export or server startup command in the repository. The endpoints below are implemented in that notebook app factory; they are not currently exposed as a running network service.
+The notebook defines the original `make_app(call=llm) -> FastAPI` demonstration and [main.py](./main.py) exposes a runnable module-level `app`. Both define the same public paths and Pydantic request/response shape. The standalone module uses a seeded, in-memory mock order backend and can be started with Uvicorn. It remains a local demonstration: it has no authentication, persistent storage, or real human queue.
 
 ### API Endpoints
 
@@ -409,7 +424,7 @@ Human escalation is represented in the result only. `handoff_to_human` is a mock
 ## Known Limitations
 
 1. The notebook uses a small synthetic order database and policy, not Kartly production systems.
-2. The API exists only as a notebook app factory and in-process `TestClient` demonstration; there is no standalone server entry point.
+2. The standalone API uses a generated in-memory mock order database; it has no persistent Kartly order integration.
 3. No authentication, authorization, rate limiting, persistent storage, deployment configuration, or real human handoff is implemented.
 4. Intent rules are heuristic and can override the model. The evaluation data is small and based on a general support dataset mapped into an order-desk taxonomy.
 5. The saved metrics include cached calls and should not be used as live latency or guaranteed accuracy claims.
@@ -443,7 +458,7 @@ The following are recommendations only; they are not implemented:
 | Repeated API responses look stale | Matching request is being served from cache | Inspect `CACHE_DIR`/`CACHE_PATH`; clear only after confirming the targeted cache file and accepting extra calls/cost |
 | Output routes to human | `OTHER`, low confidence, invalid output, provider failure, unknown order, or policy boundary | Inspect the structured decision fields and run a human review; do not weaken safety checks to force automation |
 | `422` from `/tickets` | Request is missing fields, text is empty/over 2,000 chars, or includes an extra field | Match the `TicketIn` schema and inspect `detail` |
-| Can't launch an API with Uvicorn | There is no module-level ASGI app in this repository | Use the in-notebook `TestClient` demo; a deployable server is future work |
+| Can't launch an API with Uvicorn | Virtual environment is missing or `main.py` is not selected | Activate the environment, run `python -m uvicorn main:app --host 127.0.0.1 --port 8000`, and confirm the root directory |
 | `build_notebook.py` cannot find input | Its reference notebook is an external hard-coded path | Use the checked-in notebook; obtain the expected reference input before using the builder |
 
 ## Contributing Guidelines
